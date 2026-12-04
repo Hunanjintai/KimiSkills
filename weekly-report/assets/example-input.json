@@ -1,0 +1,43 @@
+{
+  "report": {
+    "title": "网络推广周报",
+    "period_start": "2026-11-27",
+    "period_end": "2026-12-03",
+    "generated_at": "2026-12-04T12:00:00+08:00"
+  },
+  "website_metrics": [
+    {
+      "site": "example.com",
+      "source": "实际后台或导出文件路径",
+      "as_of": "2026-12-03",
+      "indexed_pages": null,
+      "indexed_pages_basis": "未提供",
+      "sessions": null,
+      "users": null,
+      "inquiries": null,
+      "avg_engagement_seconds": null,
+      "top_pages": [],
+      "traffic_sources": []
+    }
+  ],
+  "oem_metrics": [
+    {
+      "industry": "示例行业",
+      "source_path": "D:/path/to/work-output.md",
+      "as_of": "2026-12-03",
+      "documents_added": null,
+      "oem_candidates": null,
+      "verified_oem": null
+    }
+  ],
+  "work_items": [
+    {
+      "category": "本周概况",
+      "title": "示例条目（非真实业务数据）",
+      "original_text": "这里放置从 Work 产出逐字复制的原文。生成器不会优化改写这段内容。",
+      "source_path": "D:/path/to/work-output.md",
+      "date": "2026-12-03",
+      "status": "示例"
+    }
+  ]
+}

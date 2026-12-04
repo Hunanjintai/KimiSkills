@@ -23,7 +23,7 @@ description: 双向同步 Kimi 技能——本机 Work 技能目录 ↔ 网页�
 ### 关键路径
 
 - 本机技能目录：`C:\Users\administrator\AppData\Roaming\kimi-desktop\daimon-share\daimon\skills\`（丢含 SKILL.md 的文件夹即生效，无需改配置）
-- 微云归档目录：`C:\微云同步助手\857256227\KIMI共享\KimiSkills\`（办公电脑侧路径以其本机微云同步目录为准，**不是固定的 D:\KimiSkills**；定位方法见归档目录下《办公电脑安装说明》第零步）
+- 微云归档目录：`C:\微云同步助手\857256227\KIMI共享\KimiSkills\`（办公电脑 D:\KimiSkills 经微云同步至此）
 - 官方内置技能清单见 skills 目录下 `.daimon-managed-builtin-skills.json`，同步时排除
 - 同步日志：`skills\skill-sync-log.json`（每次运行追加 lastRun/uploaded/downloaded/skipped/errors）
 
@@ -40,7 +40,7 @@ description: 双向同步 Kimi 技能——本机 Work 技能目录 ↔ 网页�
 2. 与本机技能目录对比，找出云端新增或版本更新的技能。
 3. 点开技能卡片详情 → 卡片"更多"按钮（class `skill-more-btn`）→ 菜单"下载"（见④坑点：菜单要用 evaluate 定位 `span.kimi-menu-item-text`），zip 会下载到 `C:\Users\administrator\Downloads\`。
 4. 取 Downloads 中最新的 `<技能名>.zip`，解压到本机技能目录 `<name>\`；校验 SKILL.md frontmatter 的 name 与目录名一致，不一致按云端为准重命名并记日志。
-5. 同时复制一份到微云归档目录，保持各端一致。
+5. 同时复制一份到微云归档目录，保持 D:\KimiSkills 一致。
 6. 写入日志 downloaded；运行结束用一句话汇报（新增 N 个、更新 N 个、跳过 N 个、错误 N 个）。
 
 ### 删除策略

@@ -1,3 +1,8 @@
+---
+name: kimi-server-migration
+description: 将 Kimi Work 桌面端的对话历史、定时任务、记忆、技能和工作区完整迁移到另一台 Windows 服务器。用于更换或扩容服务器、灾备恢复、双机切换和主备角色调整；包含合并式安装、凭据保留和防双跑切换流程。
+---
+
 # kimi-server-migration
 
 一句话说明：把 Kimi Work 桌面端整体迁移到另一台 Windows 服务器（对话历史、定时任务、记忆、技能、工作区完整搬家，云端会话无缝接管）。

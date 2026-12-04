@@ -27,4 +27,12 @@
 | kimi-server-migration | Kimi Work 桌面端整机迁移（Windows→Windows） | 2026-12-04 v1 |
 | jintai-site-deploy | 锦泰官网 3.4 万文件 Cloudflare 发布管线 | 2026-12-04 v1 |
 | weekly-report | 零散工作记录整理为结构化中文周报（固定模板、数据优先） | 2026-12-04 v1 |
-| skill-sync | 本机 Work 技能目录 ↔ 网页版账号技能库双向同步（上行 GitHub URL，下行下载 zip） | 2026-12-04 v1 |
+| skill-sync | 本机 Work 技能目录 ↔ 网页版账号技能库双向同步（事件驱动：生成即传、被唤起自动安装） | 2026-12-04 v2 |
+| oem-data-harvest | 机械配件 OEM 数据与技术文档收割（纯脚本、双源交叉核对、公开零尺寸铁律） | 2026-12-04 v2 |
+| remote-batch-jobs | 跳板机/远程 Linux 服务器批量作业运维（paramiko、后台不挂断、cron、SFTP） | 2026-12-04 v1 |
+
+## 各端路径备忘
+
+- 服务器：`C:\微云同步助手\857256227\KIMI共享\KimiSkills\`
+- 办公电脑：`D:\A微云\KIMI共享\KimiSkills\`（2026-12-04 已确认可同步）
+- GitHub 公开仓库：`Hunanjintai/KimiSkills`（服务器推送，remote 别名 `github-kimiskills`）

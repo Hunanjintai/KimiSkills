@@ -1,3 +1,8 @@
+---
+name: jintai-site-deploy
+description: 从 Windows 服务器构建并部署锦泰官网 hunanjintai.com 到 Cloudflare Workers。用于产品页、新闻、翻译及 SEO/GEO 更新发布，新服务器首次部署和 wrangler 部署故障排查；包含锁定版本、资产上限补丁及线上验证流程。
+---
+
 # jintai-site-deploy
 
 一句话说明：锦泰官网（hunanjintai.com，3.4 万静态文件）从服务器构建并部署到 Cloudflare Workers 的标准发布管线。
