@@ -1,0 +1,50 @@
+# jintai-site-deploy
+
+一句话说明：锦泰官网（hunanjintai.com，3.4 万静态文件）从服务器构建并部署到 Cloudflare Workers 的标准发布管线。
+
+## 适用场景 / 触发条件
+
+- 网站内容更新后要发布上线（产品页、新闻、翻译、SEO/GEO 改动）
+- 换了新服务器后首次部署
+- 部署报错排查（wrangler 版本、资产上限、入口缺失）
+- 实战验证：2026-12-04 香港服务器首部署，32,707 文件 3.5 分钟传完
+
+## 标准操作流程
+
+```bash
+cd /c/site
+git add -A 2>warnings.log && git commit -m "<说明>" && git push origin main
+bash scripts/sync_dist.sh          # public/ → dist/（robocopy /MIR）+ 补回根首页
+CLOUDFLARE_API_TOKEN=<见 data/deploy_task.bat> \
+CLOUDFLARE_ACCOUNT_ID=da1860dd7c9ba2ccf9cfb5c4c01a9a1b \
+"/c/Program Files/nodejs/node.exe" scripts/wrangler.mjs deploy --config wrangler.json
+```
+
+1. 提交推送（git add 用 `2>warnings.log` 吞 CRLF 警告）。
+2. `sync_dist.sh` 同步 dist。
+3. 部署：**系统 Node v22**（`C:\Program Files\nodejs\node.exe`）跑 wrapper，必须带 `--config wrangler.json`。
+4. 后台跑 + 日志落盘（正常 3-25 分钟，香港端快）；完成自动通知，别轮询。
+5. 验证：FetchURL 低频抽查线上 HTML 页面（见坑 3）。
+6. 交接文档追加发布记录（提交号、版本 ID、验证结果）。
+
+**重装 wrangler 后必做**：`python scripts/patch_wrangler.py`（放宽资产上限补丁，已入库）。
+
+## 踩坑记录与注意事项
+
+1. **运行时自带 node 不能跑 deploy**：Kimi 运行时捆绑的 node v24 spawn 子进程 argv0 处理不同，wrapper 失效报 "Unknown arguments"。正确做法：用系统 Node v22 全路径调用。
+2. **wrangler 版本必须锁 3.80.5**（package.json 已锁）：3.114.17 拒绝数组版 `run_worker_first`，且客户端强制 20,000 资产上限（本站 3.4 万文件直接拒）。3.80.5 会把 run_worker_first 当未知字段静默忽略——无碍，worker.js 对非 /api/inquiry-mail 请求一律 `env.ASSETS.fetch` 直通。
+3. **3.80.5 不自动发现 wrangler.json**：不带 `--config` 报 "Missing entry-point"（它只自动找 wrangler.toml）。
+4. **2 万资产上限是客户端自检**：`MAX_ASSET_COUNT = 2e4` 写死在 cli.js，Cloudflare 服务端实际接受 3.2 万+。补丁脚本 `scripts/patch_wrangler.py` 已入库；node_modules 不入库，npm 重装 wrangler 后必须重跑补丁。
+5. **线上验证别用本机 curl**：Cloudflare WAF 拦服务器直连和高频抓取（403，连续请求升级整 IP 封禁）。用 FetchURL 低频抽查，返回正文即 200；CSS/JS 资产被拦属既有反爬行为，真实访客不受影响。
+6. **GitHub→Pages 构建失败属预期**（Pages 上限 2 万文件），push main 仅作备份，别拿 Pages 状态判断上线。
+7. **部署期间勿改 public/**：sync_dist 完成后 wrangler 还在传，此时改文件会造成半新半旧混合状态。
+
+## 输出格式要求
+
+- 部署成功标志：日志出现 `Current Version ID:` + `EXIT=0`。
+- 交接文档记录格式：`## 日期时间 标题` + 提交号 + 版本 ID + 验证结果。
+- 发布后回复邹总只需：版本号、耗时、验证结论，不贴日志全文。
+
+## 更新记录
+
+- 2026-12-04 v1：香港端首部署实战（三连坑：node 版本/wrangler 锁版/--config + 资产补丁）。
