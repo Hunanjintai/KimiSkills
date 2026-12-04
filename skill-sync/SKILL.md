@@ -29,7 +29,7 @@ description: 双向同步 Kimi 技能——本机 Work 技能目录 ↔ 网页�
 ### 上行（本机 → 网页版，经 GitHub URL 通道）
 
 1. 扫描本机技能目录与微云归档目录，排除内置技能；与日志中的哈希对比，找出新增/更新的技能。
-2. 推送到公开仓库（默认 `KimiSkills`，SSH 部署密钥已配置）：`git -C <repo> add <技能名>/ && git commit && git push`。仓库未配置时跳过上行并记录。
+2. 推送到公开仓库（本地克隆在 `C:\KimiData\KimiSkills-repo`，remote 为 `git@github-kimiskills:Hunanjintai/KimiSkills.git`，专用部署密钥见④）：`git -C C:\KimiData\KimiSkills-repo add <技能名>/ && git commit && git push`。仓库未配置时跳过上行并记录。
 3. 用 kimi-webbridge 打开 `https://www.kimi.com` 对话，发送「从 https://github.com/<owner>/KimiSkills 安装技能 <技能名>」。
 4. 打开 `https://www.kimi.com/skills`，用 evaluate 检查出现该技能卡片（`textContent.includes('<技能名>')` 且含"我创建的"），成功写入日志 uploaded，失败写入 errors 并汇报。
 
@@ -54,10 +54,11 @@ description: 双向同步 Kimi 技能——本机 Work 技能目录 ↔ 网页�
 | 卡片菜单抓不到 | `skill-more-btn` 点开菜单后，a11y snapshot 里 `role:menu` 不出现（portal 渲染） | 用 evaluate 查 `span.kimi-menu-item-text`（文本：编辑/下载/删除），对父级 dispatch pointerdown/mousedown/pointerup/mouseup/click 完整事件序列 |
 | 删除没生效 | 点菜单项后任务卡片仍在 | 有二次确认弹窗，需再点红色"删除"按钮才算完成 |
 | 菜单时开时关 | 详情面板（遮罩）开着时点卡片菜单无效 | 先 Escape 关掉详情面板再操作列表菜单 |
-| deploy key 推不动新仓库 | 服务器密钥是 hunanjintai-site 的部署密钥，只能推该仓库 | 新仓库要在 GitHub Settings→Deploy keys 单独添加同一公钥并勾 Allow write access |
+| deploy key 推不动新仓库 | 服务器密钥是 hunanjintai-site 的部署密钥，只能推该仓库；GitHub 部署密钥不能跨仓库复用 | 每个仓库配专用密钥：技能仓库用 `~/.ssh/id_ed25519_kimiskills`，经 `~/.ssh/config` 的 `github-kimiskills` 别名（HostName ssh.github.com:443）走 SSH；仓库 remote 写成 `git@github-kimiskills:Hunanjintai/KimiSkills.git` |
 | Windows webbridge 中文参数 | Git Bash 内联 JSON 中文会乱码 | 每个请求写唯一文件名的 JSON 文件，用 `curl.exe --data-binary @file` POST |
 | 找下载文件 | 下载 zip 无回调 | 按修改时间排 Downloads，取最新的 `<技能名>.zip` |
 | 错配技能同步 | 云端曾有 name=weekly-report 但内容是 oem-data-harvest 的错配技能 | 解压后校验 frontmatter name，错配的跳过并告警 |
+| 云端卡片描述残留 | 删除错配技能后重装，技能卡片仍显示 V1 的旧描述（服务端保留首版元数据）；网页端"编辑"入口走 skill-creator 对话流，技能文件只读无法原位修改 | 卡片描述≠技能内容，验证一律下载 zip 看 SKILL.md 实际内容；显示描述无法从我们这边改，属平台行为 |
 
 ## ⑤ 输出格式要求
 
