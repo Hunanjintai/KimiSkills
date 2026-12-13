@@ -12,13 +12,15 @@
 - 图片生成：`live_test/build_p1_images.py`、`live_test/p1_image_manifest.json`
 - 验收：`live_test/validate_oem_p1.py`、`live_test/p1_verification/verification.json`
 - 发布门禁：`live_test/apply_oem_p1.py`、`live_test/p1_deployment_gate.py`
+- 双路线六语母版与翻译：`supply_positioning_20261213/translation_source.json`、`supply_positioning_20261213/translate_supply_copy.py`、`supply_positioning_20261213/translations.json`
+- 双路线实施与验收：`supply_positioning_20261213/apply_dual_supply.py`、`supply_positioning_20261213/validate_representative.py`、`supply_positioning_20261213/validate_full_candidate.py`
 
 这些文件包含 AT203998 的已验证实现。用于新候选时先去除候选专属分支和硬编码，不得把 AT203998 的事实、图片或文案复制给另一个 OEM。
 
 ## 验收顺序
 
 1. 核对英文母版哈希、六语翻译完整性和真实 Token；母版未变时复用已完成语种。
-2. 静态检查六语 HTML、title、H1、description、canonical、7 个 alternate、Open Graph、锚点、空白字段、来源日期和可见非原厂件说明。
+2. 静态检查六语 HTML、title、H1、description、canonical、7 个 alternate、Open Graph、锚点、空白字段、来源日期和可见双供应路线说明；确认 meta、社交摘要、正文与 JSON-LD 一致，且没有“一律不提供原厂件”或“一律原厂现货”两种极端声明。
 3. 解析唯一 JSON-LD，确认 `@graph` 恰含 WebPage、Product、BreadcrumbList 且 `@id` 互相关联；确认无 offers、aggregateRating、FAQPage。
 4. 用图像库检查 JPEG、600／1200 WebP 和 AVIF 的格式及尺寸；用真实浏览器检查 `currentSrc` 和资源加载。
 5. 跑六语×桌面 1366×900／手机 390×844，共 12 次真实 Edge；检查 HTTP、控制台、请求、表单、溢出，并人工查看英文双视口截图。
@@ -30,7 +32,7 @@
 2. 目标文件若与基线及候选版本都不同，判定为并发改动并停止覆盖。
 3. 备份生产目标后，仅同步批准的页面、CSS 和图片；逐文件计算 SHA256。
 4. 执行 `C:\site\scripts\sync_dist.sh`，再核对 public／dist 哈希一致。
-5. sitemap 无重复、无意外增减；真实 URL 不变时保持 sitemap 哈希不变。
+5. sitemap 无重复、无意外增减；只对实质修改且原本存在的规范 URL 更新 `lastmod`，无实质修改时保持 sitemap 哈希不变，不为旧覆盖缺口顺手新增 URL。
 6. 使用系统 Node 和既有 Cloudflare 配置：
 
 ```bash
@@ -53,6 +55,6 @@ cd C:/site
 
 ## 交接与持续监测
 
-每轮追加 `C:\site\项目交接.md`：改动范围、翻译提供方与 Token、图片记录、验收数量、哈希门禁、部署 Version ID、线上读取结果、未实施项和回滚备份。
+按邹总明确指示追加 `C:\site\项目交接.md`；未指示时不主动写。交接内容包括改动范围、翻译提供方与 Token、图片记录、验收数量、哈希门禁、部署 Version ID、线上读取结果、未实施项和回滚备份。
 
 P2 是持续工作：分平台看精确 URL 收录与查询，区分搜索／AI 爬虫，保存固定问题的 AI 答案与日期，以有效询盘决定扩展。不得把一次性部署写成这些监测已经完成。
