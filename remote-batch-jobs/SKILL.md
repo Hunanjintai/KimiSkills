@@ -22,7 +22,7 @@ description: 跳板机/远程Linux服务器批量作业运维。用于通过SSH�
 2. 环境探测：先跑 `which python3`、`ls venv/bin`、磁盘 `df -h`，确认解释器与依赖（系统 python 常缺 requests，用已有 venv）。
 3. 上传：SFTP put 脚本到工作目录（如 /home/ubuntu/scrape/）。
 4. 启动：`setsid nohup <python> script.py > log.log 2>&1 < /dev/null &`——setsid+nohup+三重定向，防止 SSH 断连杀进程、防止 exec_command 读超时。
-5. 验证：另起连接 `pgrep -af script` + `tail log`，确认存活和首批产出，再向用户报告"已启动"。
+5. 验证：另起连接 `pgrep -af script` + `tail log`，确认存活和首批产出，再向用户报告"已启动"。本地启动命令等待超时不等于远端未启动，先另起连接核实再决定是否处理，禁止盲目重复启动。进程预检避免命令行自匹配；疑似已运行时再用 `ps` 核对真实 PID、完整命令行和日志，确认未运行才启动。
 6. 定时：cron 用"先过滤同名条目再追加"的方式写入，幂等可重复部署；日志输出到独立文件。
 7. 产物：统一目录 + index.jsonl 索引（url/file/bytes/md5），便于增量与交接。
 8. 收尾：报告实际状态（进程、产出数、下次自动运行时间），不报告未验证的"成功"。
@@ -37,6 +37,8 @@ description: 跳板机/远程Linux服务器批量作业运维。用于通过SSH�
 | 以为脚本在跑实际已死 | 只凭启动命令返回就报告成功 | 必须 pgrep + tail 日志 + 产出计数三重确认 |
 | 远程 Windows 与 Linux 混淆 | 给 Ubuntu 用 mstsc、给 Windows 用 ssh 猜系统 | 先探端口：3389=RDP、22 banner 看 OpenSSH_for_Windows 还是 OpenSSH（Ubuntu） |
 | 本地执行服务器上的任务 | 把该跳板机零token跑的活派给别的机器或本地 | 零token批处理一律放跳板机，模型只做核对与写作 |
+| 启动命令本地等待超时，误判失败并准备重启 | 本地 channel 超时不能证明远端进程未生效 | 先另起 SSH 连接查 PID、完整命令行和日志；已存活就不重复启动 |
+| 启动前预检显示已运行，实际进程不存在 | 检查命令自身被 `pgrep -f` 等模式匹配 | 避免自匹配模式，用 `ps` 复核真实进程；确认未运行后再启动并做二次验证 |
 
 **纪律**：零 token 批处理优先跳板机；产物路径与凭据不写入公开文档；大批量抓取限速（2–4秒随机延迟）。
 
@@ -46,6 +48,14 @@ description: 跳板机/远程Linux服务器批量作业运维。用于通过SSH�
 - 日志：每任务独立 .log；定时任务输出追加不覆盖。
 - 汇报格式：进程状态 + 已产出数量 + 下一自动节点，简短中文。
 
+## 锦泰项目现成入口（2026-12-04 验证）
+
+- 跳板机连接脚本：`C:\site\scripts\jump_ssh.py`；用法：`cd /c/site && python scripts/jump_ssh.py "远程命令"`。凭证只留在已 gitignore 的脚本内，不复制到共享文件、技能或交接文档。
+- 主机：法兰克福 `162.62.225.249`（ubuntu）；Python 使用 `/home/ubuntu/dzen/venv/bin/python`，系统 python3 缺 requests。
+- 产物目录：文档 `/home/ubuntu/exchange/<行业>_docs/`；脚本 `/home/ubuntu/scrape/`。
+- 跳板机进程启停只归服务器 Kimi 主会话；查状态用：`pgrep -af 'crawl|harvest|sparox|extract' ; tail -3 /home/ubuntu/scrape/*.log ; crontab -l`。
+
 ## 更新记录
 
 - v1（2026-12-04）：初版。来自森林/农机/工程机械/矿山文档收割与每日监控部署实战。
+- 2026-12-14：补充本地启动超时后的远端二次核验，以及进程预检自匹配的识别与防重复启动。
