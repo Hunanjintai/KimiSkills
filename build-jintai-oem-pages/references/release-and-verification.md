@@ -14,13 +14,15 @@
 - 发布门禁：`live_test/apply_oem_p1.py`、`live_test/p1_deployment_gate.py`
 - 双路线六语母版与翻译：`supply_positioning_20261213/translation_source.json`、`supply_positioning_20261213/translate_supply_copy.py`、`supply_positioning_20261213/translations.json`
 - 双路线实施与验收：`supply_positioning_20261213/apply_dual_supply.py`、`supply_positioning_20261213/validate_representative.py`、`supply_positioning_20261213/validate_full_candidate.py`
+- 2026-12-13 简版咨询句实施：`oem_copy_simplification_20261213/translation_source.json`、`translations.json`、`apply_changes.py`
+- 简版验收与发布：`oem_copy_simplification_20261213/validate_changes.py`、`verification/verification.json`、`production_sync_manifest.json`、`deploy_result.json`
 
 这些文件包含 AT203998 的已验证实现。用于新候选时先去除候选专属分支和硬编码，不得把 AT203998 的事实、图片或文案复制给另一个 OEM。
 
 ## 验收顺序
 
 1. 核对英文母版哈希、六语翻译完整性和真实 Token；母版未变时复用已完成语种。
-2. 静态检查六语 HTML、title、H1、description、canonical、7 个 alternate、Open Graph、锚点、空白字段、来源日期和可见双供应路线说明；确认 meta、社交摘要、正文与 JSON-LD 一致，且没有“一律不提供原厂件”或“一律原厂现货”两种极端声明。
+2. 静态检查六语 HTML、title、H1、description、canonical、7 个 alternate、Open Graph、锚点、空白字段和内部来源日期；确认首屏为固定咨询句，`.oem-review-meta`、两处 `.oem-blank-note`、`.oem-source-date`、`footer .bot` 均无残留，来源链接、适配表、规格表和 JSON-LD 未被误改。
 3. 解析唯一 JSON-LD，确认 `@graph` 恰含 WebPage、Product、BreadcrumbList 且 `@id` 互相关联；确认无 offers、aggregateRating、FAQPage。
 4. 用图像库检查 JPEG、600／1200 WebP 和 AVIF 的格式及尺寸；用真实浏览器检查 `currentSrc` 和资源加载。
 5. 跑六语×桌面 1366×900／手机 390×844，共 12 次真实 Edge；检查 HTTP、控制台、请求、表单、溢出，并人工查看英文双视口截图。
@@ -52,6 +54,13 @@ cd C:/site
 - public／dist 门禁覆盖 6 个 HTML、1 个 CSS、4 个图片变体；sitemap 保持 32,810 URL 且哈希未变。
 - Cloudflare 生产部署成功，Version ID：`b9400cf9-226c-4cbc-b82d-d0f28676a85f`。
 - FetchURL 已读取到新首句、aftermarket 说明、来源访问日期和最近复核日期；未宣称线上 AVIF 浏览器复核。
+
+## 已验证基线：2026-12-13 简版咨询句
+
+- 66 个标准 OEM 六语页完成指定六项删改；五语由 DeepSeek `deepseek-flash` 翻译员工完成，实际合计 1,526 Token。
+- 66 页静态检查与 12 次真实 Edge 验收通过，英文桌面／手机截图已人工查看。
+- public／dist 共 132 个目标文件 SHA-256 核验通过；Cloudflare 上传 66 个文件，Version ID：`54e247ed-9688-4ffa-9e87-60c7a30645db`。
+- FetchURL 抽查仍返回修改前缓存文本，不能把部署回执写成线上文本刷新已验证。
 
 ## 交接与持续监测
 

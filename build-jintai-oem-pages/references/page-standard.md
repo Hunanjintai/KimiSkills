@@ -16,9 +16,9 @@
 
 ## 七项内容模块
 
-1. **直接回答**：OEM＋零件名＋参考品牌＋主要适配机型；首屏补充双供应路线：选定 OEM 可经供应合作伙伴询购原厂件，同时提供锦泰制造的售后或定制替代件。具体路线、品牌与可供情况按件号及报价确认。
-2. **适配表**：机型、序列号范围、安装位置；无证据字段留空并解释空白含义。
-3. **产品与材料**：OEM、参考品牌、零件名和类型；材料与尺寸没有证据就留空。
+1. **直接回答**：OEM＋零件名＋参考品牌＋主要适配机型；首屏只显示简短咨询句，邀请客户询问原件或具有等效材料规格的替代件，不扩写供货承诺。
+2. **适配表**：机型、序列号范围、安装位置；无证据字段留空，页面不显示空白字段解释句。
+3. **产品与材料**：OEM、参考品牌、零件名和类型；材料与尺寸没有证据就留空，页面不显示候选材料说明句。
 4. **自有证据预留**：只有真实存在的实拍、图纸、检验或样品核对才能展示，不虚构。
 5. **外部来源**：逐项说明证明什么、不证明什么，附真实访问日期。
 6. **采购前核对**：OEM、品牌机型与序列号、ID／OD／长度、材料／油槽／法兰、润滑要求、旧件及安装位置照片。
@@ -32,13 +32,15 @@
 
 紧接显示：
 
-> Hunan Jintai offers two supply routes: genuine/original parts sourced through supply partners for selected OEM references, and Jintai-manufactured aftermarket or custom replacement parts. Confirm the supply route, brand and availability for this OEM before ordering.
+> Please contact us for more information on original parts or replacement parts with equivalent material specifications.
 
-只有在证据支持时才替换 OEM、零件、品牌、机型或机型类别。其他语种由翻译 AI 员工基于锁定母版生成。只有该 OEM 已核实原厂货源时，才可把通用“选定 OEM 可能可供”升级为明确路线，并同时记录实际品牌、货源和报价边界。
+只有在证据支持时才替换 OEM、零件、品牌、机型或机型类别。其他语种由翻译 AI 员工基于锁定母版生成。固定咨询句不证明具体件号有原厂现货；只有该 OEM 已核实货源时，才可在采购记录中升级路线，并记录实际品牌、货源和报价边界。
+
+标准 OEM 页面不显示 `Content last reviewed`、两处 `.oem-blank-note`、`Source accessed` 或 `footer .bot` 整行。真实访问日期、复核日期和证据仍保存在内部记录；来源链接及 JSON-LD `dateModified` 保留。
 
 ## SEO／GEO 基线
 
-- title 与 H1 将 OEM 前置，包含有证据的机型和机型类别；meta description、Open Graph、Twitter、正文和 JSON-LD 的供应口径必须一致。
+- title 与 H1 将 OEM 前置，包含有证据的机型和机型类别；meta description、Open Graph、Twitter、正文和 JSON-LD 的供应口径不得相互矛盾。
 - 唯一 canonical；六语互链 hreflang，另有 `x-default` 指向英文规范页。
 - 图片 ALT 使用具体 OEM、零件、品牌和机型，供应路线未确认时用中性的 `OEM supply options`，不堆关键词，也不把第三方图片称为原厂实物图。
 - 稳定锚点：`fitment`、`specifications`、`pre-order-checks`、`sources`、`related-parts`、`product-range`。
