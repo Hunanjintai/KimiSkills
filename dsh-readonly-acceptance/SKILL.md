@@ -1,6 +1,6 @@
 ---
 name: dsh-readonly-acceptance
-description: 用于服务器 DeepSeek Harness（DSH-Web）以服务账户执行只读业务副本或已批准隔离证据的独立验收，包括独立会话 RPC、严格工具白名单、SHA-256 复核、原文引用与指标／测试结果核验、dshops／Windows 沙箱 ACL 排错、越界工具审计和共享回执。用户要求 DSH 真实实读、只读副本验收、C 阶段／C2、隔离候选补证复核、服务身份验证、禁止生产写入的分批迁移验收时使用。
+description: 用于服务器 DeepSeek Harness（DSH-Web）以服务账户执行只读业务副本、已批准隔离证据或限定原生文件工具写权限的独立验收，包括独立会话 RPC、严格工具白名单、SHA-256 复核、原文引用与指标／测试结果核验、dshops／Windows 沙箱 ACL 排错、原生 write／edit／apply_patch 验收、越界工具审计和共享回执。用户要求 DSH 真实实读、只读副本验收、C 阶段／C2、隔离候选补证复核、服务身份验证、禁止生产写入的分批迁移验收时使用。
 ---
 
 # DSH 只读实读验收
@@ -57,6 +57,17 @@ description: 用于服务器 DeepSeek Harness（DSH-Web）以服务账户执行�
 3. 仅当授权允许准备输出目录时，为该输出根目录添加服务账户显式 FullControl，且 `InheritanceFlags=None`；不要递归替换权限，不碰输入、七项 Deny 或其他目录。
 4. 重新在默认 `workspace-write` 下执行。记录 DSH 运行时自动添加的输出沙箱 ACE；最终表述应为“input ACL 未变，输出沙箱 ACL 按授权准备”，不要笼统写“未改任何 ACL”。
 
+### 5A. 限定原生文件工具写权限验收
+
+仅在用户明确批准某个可写目录和配置修复后使用；只读验收不得自行扩展到写操作。
+
+1. 区分执行机制：Windows 上 PowerShell／Python 子进程只写会话 workspace 和私有 temp，`additionalWritableRoots` 只对 Harness 原生文件工具有效。子进程返回 `PermissionError` 时，不得据此断言原生 `write` 也不可用，更不得改用子进程绕过。
+2. 修改 `sandbox-policy` 时必须保留原有 `mode` 与 `workspaceRoot`，不能只覆盖 `additionalWritableRoots`。重载后先回读新会话的 `permission/preset=workspace-write` 和 `sandbox/mode=workspace-write`，不符则取消，不能申请 `danger-full-access`。
+3. `applyPatch` 要配置在实际会话使用的 agent preset 内；宿主层 `tool-fs` 可能被 Web 组合禁用，`standard` 预设也可能仍显式为 false。优先新增完整的隔离专用 preset，并在 `session/create` 显式指定；不要局部覆盖生产 `standard`。若局部覆盖导致 `agent-preset/not-found`，立即回滚并保留证据。
+4. 创建探针前先确认原生删除能力可用。完整测试按固定顺序执行：只读哈希 → 原生 `write` → `read` v1 → `edit` → `read` v2 → 原生 `apply_patch` 删除 → 只读哈希。PowerShell／Python 只能跑冻结的只读命令，不得写可写知识目录。
+5. 若取消轮次留下探针，另开严格白名单清理会话，只执行固定原生删除补丁和只读哈希；确认探针消失后再开全新完整验收会话。取消轮次不得改判通过。
+6. 守护程序应冻结路径、操作次数和实际内容语义；`edit` 的 `old_string`／`new_string` 是否带末尾换行可作为等价格式明确允许，但不得因此放宽路径、补丁或其他权限检查。修正原因与取消证据一并保留。
+
 ### 6. 独立复核
 
 1. 复制 DSH 输出和测试后输入到工作区，保留原始版本。
@@ -87,6 +98,12 @@ description: 用于服务器 DeepSeek Harness（DSH-Web）以服务账户执行�
 - **使用未点名的 `glob` 等便利工具**：便利不等于获批；工具白名单必须同时列出允许项和禁止项，取消轮次不能计入通过证据。
 - **核验器只认固定中文句子**：报告已明确“不是生产验收、不提供生产批准”，却因未出现另一组同义词而失败；应修正为语义等价检查并保留边界断言，不忽略该项。
 - **按预期字段名硬套报告**：实际历史证据使用 `attempts[]` 等结构时，应核对每次保留状态和未覆盖标志；不得为通过要求 DSH 另造冗余字段。
+- **ACL Modify 已授予，子进程仍 `PermissionError`**：Windows 子进程沙箱忽略 `additionalWritableRoots`；正确做法是验收原生文件工具，不是给目录 FullControl 或换子进程绕过。
+- **配置覆盖后变成 `read-only`**：只写 `additionalWritableRoots` 把原 `mode` 覆盖丢失；必须保留 `mode/workspaceRoot` 并在新会话回读实际模式。
+- **宿主层开了 `applyPatch`，会话仍无 `apply_patch`**：实际 preset 内仍可能为 false；核对组合顺序和真实会话工具清单，优先使用完整隔离 preset。
+- **局部覆盖 `standard` 后 `agent-preset/not-found`**：不要用生产预设试验合并行为；立即回滚，新增完整独立预设并显式指定 `agentPreset`。
+- **编辑内容正确却被守护程序取消**：参数末尾换行差异不应等同于路径或内容越界；保留取消轮次，修正等价语义检查并另开会话，不能改判原轮通过。
+- **探针创建后才发现没有删除工具**：先确认 `apply_patch` 清理能力，再创建探针；已遗留时仅用获批原生删除补丁清理并复算哈希。
 
 ## 四、输出格式要求
 
@@ -100,3 +117,4 @@ description: 用于服务器 DeepSeek Harness（DSH-Web）以服务账户执行�
 - 2026-12-17：依据 DSH C2 真实只读验收新建；纳入独立会话 RPC、manifest 哈希差异、dshops 进程证据、输出目录 grantWrite 修复、默认沙箱复跑、8 文件复核、三问复算、文字／ACL 表述纠正及双侧同步验收。
 - 2026-12-17 v2：DSH 独立复核确认 `6e65…` 属于记录目录另一份 `manifest.json`，并非 C2 输入清单；补充“先核对精确路径、再比较哈希”的规则。最终关闭核对已复验 DSH 回执所列 15 个文件，15/15 一致。
 - 2026-12-18 v3：ERP A 包隔离补证复核中，前两轮分别因读取输出目录、使用未批准 `glob` 自动取消；第三轮以穷举工具白名单、固定首尾哈希命令和禁止输出回读正常完成。补充取消证据保留、失败历史／行为证据核验、等效边界文字检查及“隔离通过不代表生产就绪”规则。
+- 2026-12-18 v4：知识库 168 文件原生写权限实测中，确认 Windows 子进程忽略 `additionalWritableRoots`、沙箱覆盖必须保留 `mode/workspaceRoot`、`applyPatch` 须配置实际 agent preset。新增完整隔离 preset、原生探针清理会话和写／读／改／读／删全流程；保留 `standard` 局部覆盖失败回滚及编辑末尾换行误取消历史，最终 DSH 与 KIMI 均 PASS。
