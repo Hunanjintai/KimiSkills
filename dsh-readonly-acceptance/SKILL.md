@@ -141,6 +141,19 @@ description: 用于服务器 DeepSeek Harness（DSH-Web）以服务账户执行�
 11. 汇总必须对 questions、sources、searches、fetchAttempts、failures 做递归逐字段一致性比较，普通字符串打印不足以发现隐藏空白或单字段差异。若确有差异，保留失败 JSON，由 DSH 定点修正或重新汇总；其余最终文件须保持字节数和 SHA-256 不变，KIMI 不得直接改最终 JSON 凑通过。
 12. 元数据比较先统一字段结构，例如一侧有 `name`、另一侧只有 `bytes/sha256` 时不能直接判文件变化；大文件分页续读应区分“批准文件多次 read”和“读取新路径”，记录调用数、唯一文件数和分页原因。
 
+### 8. ERP D0 隔离回复链路与生产默认配置防护
+
+仅在已批准的合成／脱敏 D0 范围内使用；通过只能记 `PASS_ISOLATED_D0`，不得据此批准 D1。
+
+1. **导入候选代码前先封生产默认配置。** 基线 `app.py` 可能在 import 时调用服务环境加载器并读取生产 env。必须在所有父／子 Python 进程启动前强制 `ERP_DSH_SERVICE_ENV` 指向合成 env，并用 `sitecustomize` 封锁生产文件、数据库和非 loopback 网络；保存守卫源码哈希与零越界计数。发现默认生产路径后先停止、保留失败轮，取得修正授权再另开新轮。
+2. **旧冻结数据库不能默认当成合成 fixture。** 只读取 `sqlite_master` 表结构，按表 → 索引 → 触发器 → 视图顺序重建，排除 `sqlite_%` 内部对象，再插入明确合成用户、任务和消息；不得复制旧库业务行。既有 vendor 缺少 `dist-info` 时，只在临时测试进程补版本元数据，不安装依赖、不改候选源码。
+3. **真实 DSH 决策与 KIMI 自测决策必须分离。** KIMI 可写 harness 自测决策，但 DSH 会话只能读冻结合成 prepare、写点名 decisions；runner 结果分别标 `KIMI_SYNTHETIC_TEST` 与 `SERVER_DSH`，逐场景核对决策文件哈希、sessionId 和真实 write 事件，禁止 KIMI 代写后宣称 DSH 通过。
+4. **prepare 快照与 commit fresh 快照分工。** 决策绑定 prepare 的 task／promise／snapshot_id／input_sha256；commit 必须重新取 batch+1 快照，复核输入哈希、最后入站、任务更新时间、高水位和最早候选。不能把 prepare ID 错要求为 fresh ID；并发入站必须在 lease 和 POST 前失效。
+5. **白名单路径比较要包含获批根本身。** `grep(path=<批准 input 根>)` 与子路径都合法；只允许 `root + 分隔符` 前缀会误报。守卫误报仍保留取消轮，修正比较逻辑并另开会话，不能把原轮改判通过，也不能把误报归咎于模型。
+6. **复核工具只允许明确点名项。** 若只批准 `read/grep/write/pwsh`，`skill/edit/apply_patch/glob` 均为越界。提示词明确禁止技能调用和编辑工具；两份报告各用一次 `write`，最后才执行固定输出哈希命令。写报告后使用未批准 `edit` 的轮次必须取消，报告即使文字为 PASS 也作废并另存，不得交付。
+7. **报告必须匹配真实事件。** 未执行输出哈希不得声称已执行；KIMI 在会话外核对首尾命令、工具参数、报告 sessionId、输入／输出哈希、决策哈希和 ACL。取消证据复制规则要用真实文件名模式验证，不能因 glob 写错而静默漏掉历史。
+8. **首轮限 1 与零写入负向证据同时交付。** 程序而非 prompt 限制 `maxRepliesPerRun=1`，多余候选 deferred；审批／高危、final 后新入站和并发失效均应零 POST、零 lease。交付保留所有失败、取消、守卫修正和作废报告，最终仍保持 `productionSwitchReady=false`。
+
 ## 四、输出格式要求
 
 - 回执建议命名：`KIMI回执_C2只读实读验收_YYYYMMDD.md`；同类任务替换阶段名，不覆盖历史回执。
@@ -158,3 +171,4 @@ description: 用于服务器 DeepSeek Harness（DSH-Web）以服务账户执行�
 - 2026-12-18 v6：每日 20 问 G1 离线影子以 24 次白名单调用完成，KIMI 独立核验 20 题双格式逐字一致、A=0／B=20、全局 1–20、14 份历史 282 标题精确及近重复检查均通过，结论仅为 `PASS_ISOLATED_OFFLINE`。补充输入内容级敏感检查、共享读取回显脱敏精简、双格式逐题一致、字符 3-gram／SequenceMatcher 和候选人工复核规则。
 - 2026-12-18 v7：每日 20 问 G2-A 完成 8 次真实检索和 18 次网页打开；第 12 题降 B、第 18 题保持 A，结论仅为 `PASS_ISOLATED_WEB_CAPABILITY`。补充真实工具 schema、公共 HTTPS 白名单、逐关键事实双源、失败访问证据、同会话事件基线和 Markdown 引文格式归一化；保留初版分类过宽、两次旧事件误判及核验器格式误判历史。
 - 2026-12-18 v8：每日 20 问 G2-B 以四批各 5 题完成真实检索，四批修正引文后独立汇总，结论仅为 `PASS_SHADOW_REAL_WEB`。新增长任务分批避免 `compress`、连续逐字引文、多查询调用与多题审计映射、汇总递归逐字段一致性；保留 HTTP／`compress`／检索上限取消、两处汇总字段差异、核验器多查询误报及元数据结构误报历史。最终 A=5／B=15、有效 A=5，39 个来源差异数为 0，93 个交付文件双侧一致。
+- 2026-12-19 v9：ERP D0 隔离回复链路完成 `PASS_ISOLATED_D0`。新增导入前生产 env 硬封锁、纯合成 schema 回归、prepare/fresh 分工、DSH/KIMI 决策来源分离、获批根目录防误报、禁止 skill/edit 的复核白名单及作废报告处理。保留生产默认路径停止轮、一次 skill 越界、一次守卫误报和一次 edit 作废轮；最终既有回归 11 用例 101 断言、服务器 DSH 8 场景、70 个输入文件及 69 次工具调用核验通过，`productionSwitchReady=false`。
