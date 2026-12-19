@@ -154,6 +154,15 @@ description: 用于服务器 DeepSeek Harness（DSH-Web）以服务账户执行�
 7. **报告必须匹配真实事件。** 未执行输出哈希不得声称已执行；KIMI 在会话外核对首尾命令、工具参数、报告 sessionId、输入／输出哈希、决策哈希和 ACL。取消证据复制规则要用真实文件名模式验证，不能因 glob 写错而静默漏掉历史。
 8. **首轮限 1 与零写入负向证据同时交付。** 程序而非 prompt 限制 `maxRepliesPerRun=1`，多余候选 deferred；审批／高危、final 后新入站和并发失效均应零 POST、零 lease。交付保留所有失败、取消、守卫修正和作废报告，最终仍保持 `productionSwitchReady=false`。
 
+### 9. ERP D1 生产回复适配与 revision 恢复
+
+仅在已批准的合成／脱敏 D1 适配范围内使用；通过只能记 `PASS_ISOLATED_D1`，不得据此切换生产。
+
+1. **revision 必须来自服务端持久记录。** 在候选快照中从 `dsh_idempotency` 的 succeeded 记录按阶段计算 `max(revision)+1`，同时返回 accepted/final 是否存在；不得在客户端每次默认 1、取第一个缺口或盲目递增。缺失、来源不符、prepare 后变化或决策序号不符，必须在 lease／POST 前拒绝。
+2. **生产适配默认 fail-closed。** 独立入口必须校验显式 D1 批准、一次性窗口、候选／策略哈希、真实非默认 cutover 基线及快照基线一致性；隔离复核通过但 G09／G10／G11 未关闭时仍不得进入生产。高危语义要由程序强制 manual，不能只靠模型 prompt。
+3. **隔离动态端点与生产配置指纹分开。** loopback 动态端口可在逐次校验 scheme／hostname／allowlist 后从隔离配置指纹归一化，避免导出与提交端口不同造成假失败；生产模式的 baseUrl、allowedHosts、批准字段和哈希必须全量绑定，不得复用该排除规则。KIMI 自测每轮重建 prepare，SERVER_DSH 只消费冻结 prepare。
+4. **负向用例必须锁定具体错误类别。** 并发失效不仅要断言 rejected，还必须断言 `prepared_input_invalidated` 及零 lease／零 POST，避免把配置哈希等其他拒绝误计通过。真实 DSH 正文还要与 prepare 入站语义、附件元数据及 revision 对照，并与 KIMI 固定自测正文和会话哈希明确区分。
+
 ## 四、输出格式要求
 
 - 回执建议命名：`KIMI回执_C2只读实读验收_YYYYMMDD.md`；同类任务替换阶段名，不覆盖历史回执。
@@ -172,3 +181,4 @@ description: 用于服务器 DeepSeek Harness（DSH-Web）以服务账户执行�
 - 2026-12-18 v7：每日 20 问 G2-A 完成 8 次真实检索和 18 次网页打开；第 12 题降 B、第 18 题保持 A，结论仅为 `PASS_ISOLATED_WEB_CAPABILITY`。补充真实工具 schema、公共 HTTPS 白名单、逐关键事实双源、失败访问证据、同会话事件基线和 Markdown 引文格式归一化；保留初版分类过宽、两次旧事件误判及核验器格式误判历史。
 - 2026-12-18 v8：每日 20 问 G2-B 以四批各 5 题完成真实检索，四批修正引文后独立汇总，结论仅为 `PASS_SHADOW_REAL_WEB`。新增长任务分批避免 `compress`、连续逐字引文、多查询调用与多题审计映射、汇总递归逐字段一致性；保留 HTTP／`compress`／检索上限取消、两处汇总字段差异、核验器多查询误报及元数据结构误报历史。最终 A=5／B=15、有效 A=5，39 个来源差异数为 0，93 个交付文件双侧一致。
 - 2026-12-19 v9：ERP D0 隔离回复链路完成 `PASS_ISOLATED_D0`。新增导入前生产 env 硬封锁、纯合成 schema 回归、prepare/fresh 分工、DSH/KIMI 决策来源分离、获批根目录防误报、禁止 skill/edit 的复核白名单及作废报告处理。保留生产默认路径停止轮、一次 skill 越界、一次守卫误报和一次 edit 作废轮；最终既有回归 11 用例 101 断言、服务器 DSH 8 场景、70 个输入文件及 69 次工具调用核验通过，`productionSwitchReady=false`。
+- 2026-12-19 v10：ERP D1 独立生产回复适配完成 `PASS_ISOLATED_D1`。新增服务端 `dsh_idempotency` 的 revision max+1 恢复、准备后 revision 变化失效、生产批准／窗口／候选与策略哈希／cutover 门禁、隔离动态端点指纹归一化及具体错误类别负向断言。保留目标 25/2、DSH 回环 1/7 和 stale prepare 0/8 三轮失败；最终目标 27/27、真实 DSH 8/8、D0 回归 11 用例 101 断言、76 个复核输入及 78 次决策／复核工具调用核验通过，G09／G10／G11 继续开放，`productionSwitchReady=false`。
