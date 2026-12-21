@@ -1,0 +1,24 @@
+{
+  "lastRun": "2026-12-21T10:18:00+08:00",
+  "uploaded": [
+    {
+      "skill": "jintai-command-coordination",
+      "local": "verified",
+      "weiyun": "verified",
+      "github": "pushed",
+      "web": "not_verified",
+      "note": "v2 update (D1 autoexec review lessons); commit hash in git log"
+    }
+  ],
+  "downloaded": [],
+  "skipped": [],
+  "errors": [
+    {
+      "skill": "jintai-command-coordination",
+      "stage": "web",
+      "code": "extension_not_connected",
+      "message": "WebBridge extension not connected; web activation and /skills card verification were not performed."
+    }
+  ],
+  "note": "Local, Weiyun and GitHub passed. Do not claim full-chain sync until web activation is verified."
+}
