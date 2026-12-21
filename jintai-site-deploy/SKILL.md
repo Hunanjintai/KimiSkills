@@ -53,3 +53,8 @@ CLOUDFLARE_ACCOUNT_ID=da1860dd7c9ba2ccf9cfb5c4c01a9a1b \
 ## 更新记录
 
 - 2026-12-04 v1：香港端首部署实战（三连坑：node 版本/wrangler 锁版/--config + 资产补丁）。
+
+## 更新记录
+
+- 2026-12-04：www 镜像站已拆分为独立跳转 Worker `hunanjintai-www-redirect`（C:\site\www-redirect\，全站 301 → apex）。主 wrangler.json 只保留 apex 路由，**不要再加回 www 路由**；若需重部署跳转 Worker，必须先部署主站再部署它，否则路由冲突。静态资产不经主 worker.js，任何"全站跳转/拦截"类需求都不能写进主 worker.js，要用独立 Worker 或 Cloudflare 规则（API token 无 Rulesets/Page Rules 权限）。
+- 2026-12-21：补充静态旧链接 301 变 307 实测——wrangler 锁 3.80.5 时静态资产层 html_handling 先于 worker，run_worker_first 被忽略、API token 无 Rulesets/Page Rules；旧 .html 期望 301 实测为 307（Location 保留 query 与子路径）时，接受并记录，保留 dormant 跳转代码，不为小收益改 html_handling 或升级 wrangler；任何旧 URL 状态码/跳转变化必须实测后再定性。
