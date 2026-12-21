@@ -82,3 +82,15 @@ ode.exe`）；② wrangler 3.114.17 拒绝数组版 run_worker_first 且客户�
 ### 图片入库
 - 别家水印/LOGO 必须处理干净才入库；自家 hunanjintai.com 水印暂不强制。
 - 图片文件名=内容描述（OEM号+型号+产品名），alt 直接引用文件名；分类维度：产品图/应用工况图/背景图/生产工艺设备图。
+
+## 2026-12-21 实战补充（踩坑 + 好方法）
+
+- **搜索框/索引**：`scripts/site_search.py` 只跑 `index` 模式；全量模式会把通用搜索框注入页头、覆盖本地化搜索框（曾误跑，靠备份逐文件恢复后重跑 `index`）。改前备份 `public/*-search-index.json`（fr 无索引为既有状态）。
+- **本地化页去重修复**：用 `edit` 精确删重复 search.js 标签/重复搜索框，不整页重生成；改后全站计数验证。同步检查生成器源头避免再生；用 `git diff --stat` 核对只动目标文件。
+- **旧 URL / 重定向**：Cloudflare Workers 静态资产层先于 worker；`public/_redirects` 在本站不生效（`/xx/applications/*` 用 Cloudflare 后台 Single Redirects 或独立规则）；worker.js 精确 301 仅在无同名静态资产时生效——旧页 301 要删旧静态文件（`susan@slide-bearingcom.html` 实测成功）；旧 `.html` 因 `html_handling` 规范化先返回 307 时，保留 worker dormant 代码并按实测结果回执，不为小收益改 html_handling。
+- **删旧页/建新页**：先 grep 全站旧 URL（public + dist + sitemap + llms + search-index），新增目录 URL 时旧 URL 逐一改新、sitemap 不双 URL、旧页加精确 301 并从 public/dist 删除；备份旧 html + hub + worker.js + sitemap/llms + 相关 dist + MANIFEST。
+- **六语新内容验收清单**：h1=1、canonical 自指、hreflang 6+x-default=7、JSON-LD 合法（CollectionPage/BreadcrumbList/FAQPage）、无 Product/offers、hub 卡片、sitemap loc 数、llms 两文件、search index、内链 0 坏链、Banner 1600x720 六语加载；线上逐语抽验 + 旧 URL 状态码 + query 保留。
+- **sitemap.xml**：生成器曾丢根首页/根 URL，修复后每次核对 loc 总数与新增页数一致；新页 lastmod 用当天日期。
+- **备份/归档**：备份放工作区 `回滚备份\<批次>_<日期>\`，含 `MANIFEST`（文件名/大小/SHA256）；不把 `.git` 纳入；运维产物（跑批日志、seo-weekly、daily20、临时脚本）不放站点 git 跟踪，工作区归档 + `.gitignore`；凭据/密钥文件出仓库、轮换密钥。
+- **提交卫生**：只暂存目标路径（`git add --pathspec-from-file` 列 UTF-8 清单，绝不用 `git add -A`）；提交后 `git status --porcelain` 应为 0；push 前核对 `HEAD=origin/main`；部署日志提取 `Current Version ID`、`EXIT=0`、Uploaded 数。
+- **锁/回执**：`python scripts/site_ops.py acquire --owner 网站-2 --purpose ... --ttl-minutes N`，结束立即 release；回执必须记 commit、版本 ID、备份路径/文件数、本地与线上实测、锁释放；03 追加留痕并直推总控-2。
