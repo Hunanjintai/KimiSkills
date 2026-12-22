@@ -1,34 +1,39 @@
 {
-  "lastRun": "2026-12-21T10:49:00+08:00",
+  "lastRun": "2026-12-22T15:34:00+08:00",
   "uploaded": [
     {
       "skill": "jintai-site-ops",
-      "local": "verified (C:\\dsh\\home\\skills\\jintai-site-ops, 4 files, SKILL.md sha256 3A7B4F43DB517B0D72B6B26B584BF8DB52E5B33DF55A67BC2EB908CC01CB2B5A)",
-      "work": "verified (C:\\Users\\administrator\\AppData\\Roaming\\kimi-desktop\\daimon-share\\daimon\\skills\\jintai-site-ops, 4 files, all SHA-256 match local)",
-      "weiyun": "verified (C:\\微云同步助手\\857256227\\KIMI共享\\KimiSkills\\jintai-site-ops, 4 files, all SHA-256 match local)",
-      "github": "verified (Hunanjintai/KimiSkills main commit cad616b, 4 files match local)",
-      "web": "verified (www.kimi.com/skills card jintai-site-ops; chat package activated via 激活此版本; detail contains 2026-12-21 实战补充)"
+      "sha256": "3A7B4F43DB517B0D72B6B26B584BF8DB52E5B33DF55A67BC2EB908CC01CB2B5A",
+      "size": 12107,
+      "weiyun": "verified",
+      "work": "verified",
+      "github": "verified",
+      "web": "verified"
     },
     {
       "skill": "jintai-site-deploy",
-      "local": "verified (C:\\dsh\\home\\skills\\jintai-site-deploy, SKILL.md sha256 2D5AF5F2F6CFE50FC1D449F0BCF84710B340A8CB2EB02A701E8F6FEC78E4804C)",
-      "work": "verified (Work skills dir, SHA-256 match local)",
-      "weiyun": "verified (微云 KimiSkills, SHA-256 match local)",
-      "github": "verified (Hunanjintai/KimiSkills main commit cad616b, SHA-256 match local)",
-      "web": "verified (www.kimi.com/skills card jintai-site-deploy; chat package added via 添加到我的技能; detail contains 2026-12-21 301/307 deployment lesson)"
+      "sha256": "2D5AF5F2F6CFE50FC1D449F0BCF84710B340A8CB2EB02A701E8F6FEC78E4804C",
+      "size": 5195,
+      "weiyun": "verified",
+      "work": "verified",
+      "github": "verified",
+      "web": "verified"
     },
     {
       "skill": "jintai-command-coordination",
-      "version": "v2",
-      "local": "verified (C:\\dsh\\home\\skills\\jintai-command-coordination, SKILL.md sha256 9CC5E840E50619993F67525E52F584E92ED6387B871ADAA9F6CAD34AA1E758E1, 17989B)",
-      "work": "verified (Work skills dir, SHA-256 match local)",
-      "weiyun": "verified (微云 KimiSkills, SHA-256 match local)",
-      "github": "verified (Hunanjintai/KimiSkills main commit a2631ab / repo HEAD cad616b, SHA-256 match local)",
-      "web": "verified (was missing; chat package from GitHub main added via 添加到我的技能; www.kimi.com/skills card jintai-command-coordination present; detail contains 2026-12-21/共建期/D1 content)"
+      "version": "v3 content / platform card V2 (activated 2026-12-22 15:30)",
+      "sha256": "23F0411189D47DA2C4E46E855D7C758A6EC41021B32A21880D36E862503E57DD",
+      "size": 18587,
+      "weiyun": "verified",
+      "work": "verified",
+      "github": "verified (commit 888aeea)",
+      "web": "verified (www.kimi.com/skills card present; 激活此版本 clicked; platform version list V2 已激活/更新于7分钟前, V1 older; detail contains 2026-12-22 v3 更新记录, 任务#78 and 隔离测试数据库哈希 lesson)"
     }
   ],
   "downloaded": [],
   "skipped": [],
   "errors": [],
-  "note": "四链路（DSH本机/Work/微云/GitHub/网页版）逐项核验完成，0 错误。网页版逐卡验证见 web 字段；frontmatter name 与目录名一致。"
+  "note": "2026-12-22 jintai-command-coordination v3: SKILL.md 18587B SHA 23F04111... synced to DSH local / Work skills dir / Weiyun archive / GitHub KimiSkills main commit 888aeea. Web sync verified via kimi-webbridge www.kimi.com/skills card jintai-command-coordination: chat package from GitHub main downloaded and validated by Kimi, then clicked 激活此版本; modal content includes v3 update record (2026-12-22) and task #78 isolated-test-DB baseline-hash lesson. Platform labels the newly activated content V2 (V1 was previous day). No errors.",
+  "githubCommit": "888aeea",
+  "webLibraryVerified": true
 }
