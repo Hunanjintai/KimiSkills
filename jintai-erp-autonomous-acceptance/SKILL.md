@@ -1,6 +1,6 @@
 ---
 name: jintai-erp-autonomous-acceptance
-description: 锦泰 ERP 自主修改、DeepSeek 直通开发与自动上线的真实验收流程。用于 ERP 界面或跨页功能修改、模型生成补丁、隔离浏览器验收、误报完成排查、自动部署门禁、失败回滚与完成回执；尤其适用于旧回归通过但原需求未完成、0 项验收、错改页面、截图或隔离数据缺失、历史回归失败、多监听进程或服务运行账户错误等问题。
+description: 锦泰 ERP 自主修改、DeepSeek 直通开发与自动上线的真实验收流程。用于 ERP 界面或跨页功能修改、模型生成补丁、隔离浏览器验收、误报完成排查、自动部署门禁、失败回滚与完成回执；也用于 ERP 材料库等业务数据的候选补齐、全网来源核验、备份／隔离测试／生产落盘与独立复核；尤其适用于旧回归通过但原需求未完成、0 项验收、错改页面、截图或隔离数据缺失、历史回归失败、多监听进程或服务运行账户错误等问题。
 ---
 
 # 锦泰 ERP 自主修改验收
@@ -91,6 +91,21 @@ description: 锦泰 ERP 自主修改、DeepSeek 直通开发与自动上线的�
 7. 独立复核使用服务器 DSH 新会话，不复用执行会话；read／grep 仅限批准输入，write 仅限两份报告，shell 只允许固定哈希命令，越界自动取消。KIMI 只核验，不代写 DSH 结论。
 8. 最终回执必须列出真实 PASS／FAIL／BLOCKED、结果 SHA-256、失败修复历史、测试身份、网络与 ACL、环境清理、独立复核会话及证据缺口。静态映射、常量自比较和硬编码“零接触”只能算有限证据；即使 51/51 PASS 且独立复核通过，也只能记“合成隔离执行通过”，不能记生产就绪或正式切换通过。
 
+### 9. 材料库等业务数据补齐与生产落盘
+
+1. 先建候选、不直接改生产：交付候选文件 + 覆盖率前后对比 + 来源清单 + 未找到清单 + 回执（路径／SHA-256／统计／阻塞）；总控独立复核通过且用户或授权确认后才落盘。每轮版本号递增（如 `materials-b7-cleanup-20261223`、`materials-b8-gapfill676-20261223`），并核对落盘版本号与回执一致。
+2. 缺口集合先做集合运算：把“生产缺字段的 id 集合”与“not_found 清单 id 集合”“新增牌号 id 集合”逐项对比，确认 676 = 旧库 90 + 新增 586 这类口径；统计的 changed 数不等于 CSV 行数（v5 实测 675 行 vs 713 个牌号有字段差异，另 37 个仅 verification 标签、1 个仅脚注），回执必须写清口径。
+3. 数据源优先级与取数（2026-12-23 实测）：
+   - copper.org UNS 页 `https://alloys.copper.org/alloy/Cxxxxx`：成分表在 `chemical-properties-table`，表头带脚注号（如 `Cu (1,2,3)`）必须归一为 `Cu` 并把脚注原文写入 `composition_note`；表中为 Min/Max 两行；返回通用空页说明该 UNS 无公开成分；`api.copper.org` 需认证（401），不要依赖。
+   - steelnumber.com：搜索是 POST `en/search_grade_rez_eu.php`，字段名 `searchmat`（不是 `searchtext`）；结果页 → `equivalent_*_eu.php?zname_id=NNN` → 成分页 `steel_alloy_composition_eu.php?name_id=NNN`／`steel_composition_eu.php?name_id=NNN`。仅覆盖少量牌号，部分页成分表为空（如 EN 10162 的 S235J0C）。
+   - 供应商／铸造厂数据：kmmbronze.com 合金目录、foundry.gr 合金页、zollern.com、datenblaetter.thyssenkrupp.ch、alumeco.se 的 PDF、precisionbronze.com（SAE 841 等）、SIJ 技术数据 PDF；需逐牌号检索。Total Materia 多处字段 Locked、MatWeb 摘要少、makeitfrom 403、PDF 站点可能 403。
+   - 标准类事实：EN 10025／EN 10106／10107／10265／10341 等写“化学成分由制造厂自行决定”（可引原文），SteelJIS 写 “Information is absent”；标准未规定或被遮挡时写 `composition_note` 并归未找到，不编造数值。
+4. 取数工具边界：DSH `web_fetch` 抓 PDF 会报 `application/pdf` 且 `browser: skipped`；PowerShell／Python 可直接联网下载 PDF 并用 PDF 解析库提取；站点检索用 requests。Bing 搜索可能返回 invalid 0 结果，自动回退 exa／keenable。
+5. 成分行 schema：`{element,text,min,max,status,source_id}`；`status` 用“来源所给最小值／最大值／来源所给范围／来源所给余量值／来源单值（按上限显示）”；超出范围的条件（如 t≤25mm）写入 `composition_note` 或 `text`；成分表下脚注（1/2/3…）必须保留为 `composition_note`，不得丢。
+6. 清洗有界：括号元素名、`-` 行、混入成分表的力学行等带说明字段（`composition_note`／`composition_notes`／`composition_quarantined`）处理，不造虚假 element；不删除既有合法元素行；只改任务范围内字段（如新增 627 的 `Other` 属上轮范围，不得顺手改）。
+7. 落盘门禁：备份生产文件并核备份 SHA → 隔离副本 `_load`／`catalog_payload` 与预期计数 → 写入 → `healthz` 200、`/api/info/materials/catalog` 无登录 401 → 核对只有目标文件变化（`C:\erp\data`）→ 回执。`materials_center` 以 `(path, mtime_ns, size)` 缓存并按 mtime 自动重载，改 JSON 通常无需重启；服务账户与唯一监听仍须核对。
+8. 每轮回执列全部交付物与生产／备份／旧库 SHA、前后统计、未找到清单、阻塞与边界声明；独立复核通过后追加 03。
+
 ## 最低验收清单
 
 - [ ] 原始需求、截图和上下文未丢失。
@@ -139,6 +154,24 @@ description: 锦泰 ERP 自主修改、DeepSeek 直通开发与自动上线的�
 | 直接调用通过而 HTTP 返回租约过期 | 直接调用用合成时钟，HTTP 处理用真实时间 | 两个入口统一注入同一时钟，故障注入不能依赖实际等待 |
 | 51 案跑完却无法生成汇总 | 集合不能 JSON 序列化，或统计键 `PASS`／`pass` 混用 | 证据采用确定性 JSON 转换，统一计数字段并独立复算 51 案状态 |
 | 最终全通过被误当生产验收 | 忽略静态断言、自述零接触和失败历史 | 披露证明力局限，保留全部 attempt，由 DSH 新会话只读复核，生产就绪保持 false |
+| 材料“无成分”数字前后对不上（90 / 676 / 586） | 旧库与新增缺口未做集合差 | 用 id 集合运算核对并写进口径说明；回执与 not_found 逐 id 对齐 |
+| 把 `Cu (1,2)`、`-`、力学行、`Others`/`CEV` 直接存成 element | 原材料抓取把脚注号、表注、混排表当元素名 | 归一元素符号、脚注入 `composition_note`、混排入 notes/quarantine；不造元素、不删合法行 |
+| 外源成分表脚注丢失或列错位 | CDA 表头带脚注号、多列 Min/Max 与特殊字段 | 按表头/行标签解析并复核样例；脚注原文保留；用已知牌号对照校验解析器 |
+| 标准未规定成分仍反复找或编造数值 | 误以为每个牌号都有标准成分表 | 引标准原文“由制造厂自行决定”/“Information is absent”，记 `composition_note` 并归未找到 |
+| `web_fetch` 抓 PDF 失败即判来源不可用 | 工具入口不支持 PDF | 用 shell/Python 下载 PDF 并解析；记录 URL、抓取日、解析失败原因 |
+| steelnumber 搜索 0 结果 | 表单字段名/接口不对 | 用 `searchmat` 字段，等价页→成分页链路；记录 zname_id 供复核 |
+| 新补外源没有 sha/bytes 或漏写 source 引用 | 未沿用生产 source 条目 schema | 新 source 条目带 id/title/organization/url/fetched_at/sha256/bytes/usage，无法取得则如实留空并在回执说明；回执前查 `source_ref_missing=0` |
+
+## D1 自动派单与 ERP 执行会话
+
+- **自动回复 ≠ 自动执行**：用户问“任务为什么没执行”时，先核对 `policy.dispatchEnabled/mode/allowedRoles`、任务是否仍有可处理项、hook 是否真正调用 `/internal/dispatch/propose`、gateway 日志是否 `disabled`/`manifest_mismatch`，以及 `dispatch_requests/dispatch_events` 是否有 proposed/leased/send_started/accepted/started/completed；不得直接手工代办任务本身。
+- **触发消息取承诺前的最后一条 inbound**：adapter prepare 的 item 可能同时含原始请求与后续纠正/确认消息；按 `message_id < promise_message_id` 取最后一条 inbound，避免把“确认/补充”当原始需求导致分类和路由错误。
+- **hook 不得静默失败**：日志写入失败、HTTPError、导入异常必须写入可写日志并在 prepare 结果返回 `dispatchHook` 状态；否则 D1 表面回复成功但派单从未发生。修复 hook 日志/触发问题需在隔离候选复现并通过，不得绕开门禁直接执行任务。
+- **改 dispatch 文件后重建 manifest 并重启 ERP**：policy/registry/classifier/store/api 任一文件改动后必须重建 manifest 并 `--verify`；ERP 启动时加载 `dispatch_api/dispatch_store`，改代码需经既定计划任务重启并确认唯一监听与 healthz；随后观察 gateway 下一轮 `disabled=False`、无 `manifest_mismatch`。
+- **角色与凭据最小变更**：新增执行角色（如 `erp_worker`）时保留原有全部 token 不变，只追加新角色 token；ACL 仅运行账户 + Administrators + SYSTEM；日志和回执只输出指纹。放宽到 controller/site2、修改 DSH schedule 或额度/路由策略须另行批准，不顺手扩大。
+- **拆分执行会话**：日常 ERP 任务全量派给专职执行会话（`erp_worker`），ERP-2 只保留用户/总控直接任务、验收和回滚；策略显式写明 `dailyLimit=null`、`roleDailyLimits.erp_worker=null`、`unlimitedRoles`、全量 `erp_change`/`erp_change_complex` 路由、无 erp2 自动路由/兜底、erp2 `allowedCategories=[]`，并在回执写明真实边界。
+- **区分补派与自然全链路**：人工补派只能证明执行器与回执链；必须等真实新任务经 D1 hook→propose→gateway→worker→executor 全链路，核对 dispatch events、目标会话最终 out 消息及任务“已完成”，并在回执中如实区分。历史 active 派单不自动迁移/改写，发现后明确记录并请总控定。
+- **数据看板/外部源**：先做官方源核验与可访问性实测，快照落盘并记录来源 URL、抓取时间、统计期/覆盖与哈希；缺失不显示 0、不补造月份。429 时串行抓取、间隔与退避，页面读本地缓存，刷新由后台任务/按钮触发。无法自动核验的源只给官方链接 + 人工快照并标注，不伪装自动覆盖。
 
 ## 适用边界
 
@@ -151,3 +184,5 @@ description: 锦泰 ERP 自主修改、DeepSeek 直通开发与自动上线的�
 - 2026-12-13：补充生产只读会话与正常登录等价校验、HTTP 500 的候选／验收工装归因，以及修复工装后的完整复验门禁。
 - 2026-12-14：补充整页横向溢出独立断言、列表重试完整恢复、保存／预览失败注入和版本化单据快照验收。
 - 2026-12-18：依据 ERP-G4 八轮真实隔离执行与服务器 DSH 独立复核，补充批准窗口、低权限网络边界、前置门禁、UTF-8／时钟／清单／序列化修复、逐轮失败保留、只读工具白名单和“合成通过不等于生产就绪”的回执口径。
+- 2026-12-21：补充 D1 自动派单/执行会话（hook 触发消息、静默失败、manifest/重启门禁、角色凭据最小变更、erp_worker 路由与额度边界、补派与自然全链路区分、数据看板源核验缓存）。
+- 2026-12-23：补充材料库等业务数据补齐与生产落盘（第 9 节与踩坑表）：候选→独立复核→门禁落盘、缺口集合差与统计口径、CDA／steelnumber／供应商 PDF 来源与解析、成分表脚注/状态/清洗有界、PDF 取数边界、materials_center 自动重载与验收。
