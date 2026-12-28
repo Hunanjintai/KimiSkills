@@ -138,7 +138,7 @@ curl.exe -s -o NUL -D - http://127.0.0.1:8788/info
 
 - 用户要求：**以后需要及时总结，把踩过的坑和做过的好的方法做成 skill**。每轮关键教训（尤其回归、误报、权限、时间/哈希、重复回执、审批边界、工具误用）在阶段收尾后写入对应技能，并追加“更新记录”。
 - 新建/更新技能后立即按 `skill-sync` 上行：完整技能目录复制到微云归档 `C:\微云同步助手\857256227\KIMI共享\KimiSkills\`，同步本机目录与 GitHub 克隆 `C:\KimiData\KimiSkills-repo` 并提交推送；网页版入库用 kimi-webbridge 操作 `https://www.kimi.com` 对话安装与 `/skills` 逐卡验证。四段（微云/本机/GitHub/网页版）分别报告，未验证不写全链路通过。
-- 相关技能：`jintai-erp-autonomous-acceptance`（ERP 隔离/回归/回执）、`jintai-site-deploy`（wrangler/部署）、`jintai-site-ops`（站运维）、`skill-sync`、`remote-batch-jobs`、`weekly-report`。
+- 相关技能：`jintai-erp-autonomous-acceptance`（ERP 隔离/回归/回执）、`jintai-site-deploy`（wrangler/部署）、`jintai-site-ops`（站运维）、`jintai-multi-session-lessons`（近期多会话踩坑与好方法，2026-12-28 新增）、`skill-sync`、`remote-batch-jobs`、`weekly-report`。
 
 ## ⑨ 输出格式
 
@@ -152,3 +152,4 @@ curl.exe -s -o NUL -D - http://127.0.0.1:8788/info
 - 2026-12-21 v2：增补 D1 自动执行修复复核教训——补派与自然全链路区分（核 auto.json mtime 与 d1_hook.jsonl 首条时间）、UI 菜单标签触发 hard_risk 的分类误判与安全界面判定、紧急修复也必须先备份 before、hook 日志静默失败、验收分层（合入≠阶段≠自然链路）。
 - 2026-12-22 v3：增补任务 #78 复核经验——隔离测试数据库哈希为测试前基线、测试后现文件会变化，回执需区分并作非阻塞订正；补“备份→候选→生产→运行时→DB→msg 哈希”逐项实测清单。
 - 2026-12-23 v4：增补材料库数据类回执复核（第 10 项）：集合差与口径、字段级差异、来源/未找到逐 id 对齐、边界与备份核验，及“数据补齐三段式”方法。
+- 2026-12-28 v5：关联新技能 `jintai-multi-session-lessons`，沉淀 12-25～12-28 实测坑（回执/冻结锚点/QA 只读边界/去水印/ERP 对话改造/计划任务等）；相关技能清单补充。
